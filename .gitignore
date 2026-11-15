@@ -1,0 +1,35 @@
+# IDE and Editor Settings (Eclipse, VS Code, IntelliJ)
+.settings/
+.project
+.classpath
+.vscode/
+.idea/
+*.sublime-workspace
+
+# Temporary and Typo Folders
+tmp/
+temp/
+
+# Operating System Files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Dependencies and Build Outputs
+node_modules/
+vendor/
+dist/
+build/
+target/
+*.log
+
+# Environment Variables and Secrets
+.env
+.env.local
+*.pem
+*.key
+
+# .mvn contents
+.mvn/timing.properties
+.mvn/wrapper/maven-wrapper.jar.part
+
