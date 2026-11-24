@@ -23,11 +23,22 @@
             <artifactId>common-lib</artifactId>
         </dependency>
         
-        <dependency>
+        <!-- 
+			Because gateway-server-webmvc is built directly on Spring MVC, Maven automatically 
+			resolves spring-boot-starter-web (along with embedded Tomcat) as a transitive dependency. 
+		-->
+        <!--<dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
-        </dependency>
+        </dependency>-->
         
+        <!-- Spring Cloud Gateway for Servlet / Tomcat (Spring Boot 4.x) -->
+	    <dependency>
+	        <groupId>org.springframework.cloud</groupId>
+	        <artifactId>spring-cloud-starter-gateway-server-webmvc</artifactId>
+	    </dependency>
+        
+        <!-- Health & Route Inspection -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>

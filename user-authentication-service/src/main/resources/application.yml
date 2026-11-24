@@ -1,0 +1,27 @@
+server:
+  port: 8383
+
+spring:
+  application: 
+    name: UserAuthenticationService
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/user_db
+    username: postgres
+    password: admin
+    driver-class-name: org.postgresql.Driver
+
+  sql:
+    init:
+      mode: always
+
+  jpa:
+    open-in-view: false
+    show-sql: true
+    hibernate:
+      # Automatically creates or modifies tables based on your Java entities
+      ddl-auto: update
+
+#    properties:
+#      hibernate:
+#        dialect: org.hibernate.dialect.PostgreSQLDialect

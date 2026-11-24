@@ -1,0 +1,27 @@
+server:
+  port: 8484
+
+spring:
+  application: 
+    name: TicketManagementService
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/ticket_mgmt_db
+    username: postgres
+    password: admin
+    driver-class-name: org.postgresql.Driver
+
+  sql:
+    init:
+      mode: always
+
+  jpa:
+    open-in-view: false
+    show-sql: true
+    hibernate:
+      # Automatically creates or modifies tables based on your Java entities
+      ddl-auto: update
+
+#    properties:
+#      hibernate:
+#        dialect: org.hibernate.dialect.PostgreSQLDialect
