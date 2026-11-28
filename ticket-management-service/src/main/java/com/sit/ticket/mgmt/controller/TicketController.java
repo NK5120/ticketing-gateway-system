@@ -3,6 +3,7 @@ package com.sit.ticket.mgmt.controller;
 import java.net.URI;
 import java.util.List;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -11,13 +12,16 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import com.sit.common.lib.enums.TicketPriorityEnum;
 import com.sit.common.lib.enums.TicketStatusEnum;
+import com.sit.common.models.ApiResponse;
 import com.sit.common.models.TicketVO;
 import com.sit.ticket.mgmt.service.TicketService;
 
@@ -38,33 +42,77 @@ public class TicketController {
 	// *************************************************************************************************
 	
 	@PostMapping("/create-ticket")
-	public ResponseEntity<TicketVO> createTicket(@Valid @RequestBody TicketVO ticketVO) {
+	public ResponseEntity<ApiResponse<TicketVO>> createTicket(
+			@RequestHeader(value = "X-Auth-User", required = false) String authenticatedUser,
+			@RequestHeader(value = "X-Auth-Roles", required = false) String userRoles,
+			@Valid @RequestBody TicketVO ticketVO) {
+		
+		// Defensive check: ensures request was routed through api-gateway with a verified user
+		if (authenticatedUser == null || authenticatedUser.isBlank()) {
+			throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Missing gateway identity header");
+		}
+
 		TicketVO created = ticketService.createTicket(ticketVO);
 		URI location = ServletUriComponentsBuilder.fromCurrentRequest().path("/{id}").buildAndExpand(created.getId())
 				.toUri();
-		return ResponseEntity.created(location).body(created);
+
+		return ResponseEntity.created(location).body(new ApiResponse<TicketVO>(HttpStatus.CREATED.toString(), "Ticket created successfully.", created));
 	}
 
 	@GetMapping("/{ticketId}")
-	public ResponseEntity<TicketVO> getTicketById(@PathVariable Long ticketId) {
-		return ResponseEntity.ok(ticketService.getTicketById(ticketId));
+	public ResponseEntity<ApiResponse<TicketVO>> getTicketById(
+			@RequestHeader(value = "X-Auth-User", required = false) String authenticatedUser,
+			@RequestHeader(value = "X-Auth-Roles", required = false) String userRoles,
+			@PathVariable Long ticketId) {
+		
+		// Defensive check: ensures request was routed through api-gateway with a verified user
+		if (authenticatedUser == null || authenticatedUser.isBlank()) {
+			throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Missing gateway identity header");
+		}
+		
+		TicketVO ticketVO = ticketService.getTicketById(ticketId);
+
+		return ResponseEntity.ok(new ApiResponse<TicketVO>("SUCCESS", "Ticket found with id: " + ticketId, ticketVO));
 	}
 
 	@GetMapping("/tickets")
-	public ResponseEntity<List<TicketVO>> getAllTickets() {
-		return ResponseEntity.ok(ticketService.getAllTickets());
+	public ResponseEntity<ApiResponse<TicketVO>> getAllTickets(
+			@RequestHeader(value = "X-Auth-User", required = false) String authenticatedUser,
+			@RequestHeader(value = "X-Auth-Roles", required = false) String userRoles
+			) {
+		
+		// Defensive check: ensures request was routed through api-gateway with a verified user
+		if (authenticatedUser == null || authenticatedUser.isBlank()) {
+			throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Missing gateway identity header");
+		}
+		
+		List<TicketVO> tickets = ticketService.getAllTickets();
+		
+		return ResponseEntity.ok(new ApiResponse<TicketVO>("SUCCESS", "Ticket(s) found.", tickets));
 	}
 
 	@PutMapping("/{ticketId}")
-	public ResponseEntity<TicketVO> updateTicket(@PathVariable Long ticketId, @Valid @RequestBody TicketVO ticketVO) {
+	public ResponseEntity<ApiResponse<TicketVO>> updateTicket(
+			@RequestHeader(value = "X-Auth-User", required = false) String authenticatedUser,
+			@RequestHeader(value = "X-Auth-Roles", required = false) String userRoles,
+			@PathVariable Long ticketId, @Valid @RequestBody TicketVO ticketVO) {
+		
+		// Defensive check: ensures request was routed through api-gateway with a verified user
+		if (authenticatedUser == null || authenticatedUser.isBlank()) {
+			throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Missing gateway identity header");
+		}
+		
+		TicketVO updatedTicketVO = ticketService.updateTicket(ticketId, ticketVO);
 
-		return ResponseEntity.ok(ticketService.updateTicket(ticketId, ticketVO));
+		return ResponseEntity.ok(new ApiResponse<TicketVO>("SUCCESS", "Ticket updated successfully.", updatedTicketVO));
 	}
 
 	@DeleteMapping("/{ticketId}")
-	public ResponseEntity<Void> deleteTicket(@PathVariable Long ticketId) {
+	public ResponseEntity<ApiResponse<TicketVO>> deleteTicket(@PathVariable Long ticketId) {
 		ticketService.deleteTicket(ticketId);
-		return ResponseEntity.noContent().build();
+//		return ResponseEntity.noContent().build();
+		
+		return ResponseEntity.ok(new ApiResponse<TicketVO>("SUCCESS", "Ticket deleted successfully."));
 	}
 
 	// *************************************************************************************************
@@ -72,25 +120,68 @@ public class TicketController {
 	// *************************************************************************************************
 	
 	@PatchMapping("/{ticketId}/assign")
-	public ResponseEntity<TicketVO> assignTicket(@PathVariable Long ticketId, @RequestParam Long assigneeId) {
-		return ResponseEntity.ok(ticketService.assignTicket(ticketId, assigneeId));
+	public ResponseEntity<ApiResponse<TicketVO>> assignTicket(
+			@RequestHeader(value = "X-Auth-User", required = false) String authenticatedUser,
+			@RequestHeader(value = "X-Auth-Roles", required = false) String userRoles,
+			@PathVariable Long ticketId, @RequestParam Long assigneeId) {
+		
+		// Defensive check: ensures request was routed through api-gateway with a verified user
+		if (authenticatedUser == null || authenticatedUser.isBlank()) {
+			throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Missing gateway identity header");
+		}
+		
+		TicketVO assignedTicket = ticketService.assignTicket(ticketId, assigneeId);
+		
+		return ResponseEntity.ok(new ApiResponse<TicketVO>("SUCCESS", "Ticket assigned successfully.", assignedTicket));
 	}
 
 	@PatchMapping("/{ticketId}/status")
-	public ResponseEntity<TicketVO> updateTicketStatus(@PathVariable Long ticketId,
+	public ResponseEntity<ApiResponse<TicketVO>> updateTicketStatus(
+			@RequestHeader(value = "X-Auth-User", required = false) String authenticatedUser,
+			@RequestHeader(value = "X-Auth-Roles", required = false) String userRoles,
+			@PathVariable Long ticketId,
 			@RequestParam TicketStatusEnum status, @RequestParam(required = false) String remarks) {
-		return ResponseEntity.ok(ticketService.updateTicketStatus(ticketId, status, remarks));
+		
+		// Defensive check: ensures request was routed through api-gateway with a verified user
+		if (authenticatedUser == null || authenticatedUser.isBlank()) {
+			throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Missing gateway identity header");
+		}
+		
+		TicketVO ticketVO = ticketService.updateTicketStatus(ticketId, status, remarks);
+		
+		return ResponseEntity.ok(new ApiResponse<TicketVO>("SUCCESS", "Ticket status updated successfully.", ticketVO));
 	}
 
 	@PatchMapping("/{ticketId}/priority")
-	public ResponseEntity<TicketVO> updateTicketPriority(@PathVariable Long ticketId,
-			@RequestParam TicketPriorityEnum priority) {
-		return ResponseEntity.ok(ticketService.updateTicketPriority(ticketId, priority));
+	public ResponseEntity<ApiResponse<TicketVO>> updateTicketPriority(
+			@RequestHeader(value = "X-Auth-User", required = false) String authenticatedUser,
+			@RequestHeader(value = "X-Auth-Roles", required = false) String userRoles,
+			@PathVariable Long ticketId, @RequestParam TicketPriorityEnum priority) {
+		
+		// Defensive check: ensures request was routed through api-gateway with a verified user
+		if (authenticatedUser == null || authenticatedUser.isBlank()) {
+			throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Missing gateway identity header");
+		}
+		
+		TicketVO ticketVO = ticketService.updateTicketPriority(ticketId, priority);
+		
+		return ResponseEntity.ok(new ApiResponse<TicketVO>("SUCCESS", "Ticket priority updated successfully.", ticketVO));
 	}
 
 	@PostMapping("/{ticketId}/reopen")
-	public ResponseEntity<TicketVO> reopenTicket(@PathVariable Long ticketId, @RequestParam String reason) {
-		return ResponseEntity.ok(ticketService.reopenTicket(ticketId, reason));
+	public ResponseEntity<ApiResponse<TicketVO>> reopenTicket(
+			@RequestHeader(value = "X-Auth-User", required = false) String authenticatedUser,
+			@RequestHeader(value = "X-Auth-Roles", required = false) String userRoles,
+			@PathVariable Long ticketId, @RequestParam String reason) {
+		
+		// Defensive check: ensures request was routed through api-gateway with a verified user
+		if (authenticatedUser == null || authenticatedUser.isBlank()) {
+			throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Missing gateway identity header");
+		}
+		
+		TicketVO reopenedTicket = ticketService.reopenTicket(ticketId, reason);
+		
+		return ResponseEntity.ok(new ApiResponse<TicketVO>("SUCCESS", "Ticket reopened successfully.", reopenedTicket));
 	}
 
 	// *************************************************************************************************
@@ -98,32 +189,94 @@ public class TicketController {
 	// *************************************************************************************************
 	
 	@GetMapping("/requester/{employeeId}")
-	public ResponseEntity<List<TicketVO>> getTicketsByRequester(@PathVariable Long employeeId) {
-		return ResponseEntity.ok(ticketService.getTicketsByRequester(employeeId));
+	public ResponseEntity<ApiResponse<TicketVO>> getTicketsByRequester(
+			@RequestHeader(value = "X-Auth-User", required = false) String authenticatedUser,
+			@RequestHeader(value = "X-Auth-Roles", required = false) String userRoles,
+			@PathVariable Long employeeId) {
+		
+		// Defensive check: ensures request was routed through api-gateway with a verified user
+		if (authenticatedUser == null || authenticatedUser.isBlank()) {
+			throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Missing gateway identity header");
+		}
+		
+		List<TicketVO> tickets = ticketService.getTicketsByRequester(employeeId);
+		
+		String message = (tickets != null && !tickets.isEmpty()) ? "Ticket(s) found." : "Ticket(s) not found.";
+		
+		return ResponseEntity.ok(new ApiResponse<TicketVO>("SUCCESS", message, tickets));
 	}
 
 	@GetMapping("/assignee/{agentId}")
-	public ResponseEntity<List<TicketVO>> getTicketsByAssignee(@PathVariable Long agentId) {
-		return ResponseEntity.ok(ticketService.getTicketsByAssignee(agentId));
+	public ResponseEntity<ApiResponse<TicketVO>> getTicketsByAssignee(
+			@RequestHeader(value = "X-Auth-User", required = false) String authenticatedUser,
+			@RequestHeader(value = "X-Auth-Roles", required = false) String userRoles,
+			@PathVariable Long agentId) {
+		
+		// Defensive check: ensures request was routed through api-gateway with a verified user
+		if (authenticatedUser == null || authenticatedUser.isBlank()) {
+			throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Missing gateway identity header");
+		}
+		
+		List<TicketVO> tickets = ticketService.getTicketsByAssignee(agentId);
+		
+		String message = (tickets != null && !tickets.isEmpty()) ? "Ticket(s) found." : "Ticket(s) not found.";
+		
+		return ResponseEntity.ok(new ApiResponse<TicketVO>("SUCCESS", message, tickets));
 	}
 
 	@GetMapping("/status")
-	public ResponseEntity<List<TicketVO>> getTicketsByStatus(
+	public ResponseEntity<ApiResponse<TicketVO>> getTicketsByStatus(
+			@RequestHeader(value = "X-Auth-User", required = false) String authenticatedUser,
+			@RequestHeader(value = "X-Auth-Roles", required = false) String userRoles,
 			@RequestParam(required = true) TicketStatusEnum status) {
-		return ResponseEntity.ok(ticketService.getTicketsByStatusAndPriority(status, null));
+		
+		// Defensive check: ensures request was routed through api-gateway with a verified user
+		if (authenticatedUser == null || authenticatedUser.isBlank()) {
+			throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Missing gateway identity header");
+		}
+		
+		List<TicketVO> tickets = ticketService.getTicketsByStatusAndPriority(status, null);
+		
+		String message = (tickets != null && !tickets.isEmpty()) ? "Ticket(s) found." : "Ticket(s) not found.";
+		
+		return ResponseEntity.ok(new ApiResponse<TicketVO>("SUCCESS", message, tickets));
 	}
 
 	@GetMapping("/priority")
-	public ResponseEntity<List<TicketVO>> getTicketsByPriority(
+	public ResponseEntity<ApiResponse<TicketVO>> getTicketsByPriority(
+			@RequestHeader(value = "X-Auth-User", required = false) String authenticatedUser,
+			@RequestHeader(value = "X-Auth-Roles", required = false) String userRoles,
 			@RequestParam(required = true) TicketPriorityEnum priority) {
-		return ResponseEntity.ok(ticketService.getTicketsByStatusAndPriority(null, priority));
+		
+		// Defensive check: ensures request was routed through api-gateway with a verified user
+		if (authenticatedUser == null || authenticatedUser.isBlank()) {
+			throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Missing gateway identity header");
+		}
+		
+		List<TicketVO> tickets = ticketService.getTicketsByStatusAndPriority(null, priority);
+		
+		String message = (tickets != null && !tickets.isEmpty()) ? "Ticket(s) found." : "Ticket(s) not found.";
+		
+		return ResponseEntity.ok(new ApiResponse<TicketVO>("SUCCESS", message, tickets));
 	}
 
 	@GetMapping("/status-n-priority")
-	public ResponseEntity<List<TicketVO>> getTicketsByStatusAndPriority(
+	public ResponseEntity<ApiResponse<TicketVO>> getTicketsByStatusAndPriority(
+			@RequestHeader(value = "X-Auth-User", required = false) String authenticatedUser,
+			@RequestHeader(value = "X-Auth-Roles", required = false) String userRoles,
 			@RequestParam(required = true) TicketStatusEnum status,
 			@RequestParam(required = true) TicketPriorityEnum priority) {
-		return ResponseEntity.ok(ticketService.getTicketsByStatusAndPriority(status, priority));
+		
+		// Defensive check: ensures request was routed through api-gateway with a verified user
+		if (authenticatedUser == null || authenticatedUser.isBlank()) {
+			throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Missing gateway identity header");
+		}
+		
+		List<TicketVO> tickets = ticketService.getTicketsByStatusAndPriority(status, priority);
+		
+		String message = (tickets != null && !tickets.isEmpty()) ? "Ticket(s) found." : "Ticket(s) not found.";
+		
+		return ResponseEntity.ok(new ApiResponse<TicketVO>("SUCCESS", message, tickets));
 	}
 	
 }

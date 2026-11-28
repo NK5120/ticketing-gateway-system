@@ -2,7 +2,7 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0"
 	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
 	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
-	
+
 	<modelVersion>4.0.0</modelVersion>
 	<parent>
 		<groupId>com.sit</groupId>
@@ -17,41 +17,73 @@
 	<!-- FIXME change it to the project's website -->
 	<!--<url>http://www.example.com</url>-->
 	
+	<properties>
+		<jjwt.version>0.12.6</jjwt.version>
+	</properties>
+
 	<dependencies>
 		<dependency>
-            <groupId>com.sit</groupId>
-            <artifactId>common-lib</artifactId>
-        </dependency>
-        
-        <!-- 
-			Because gateway-server-webmvc is built directly on Spring MVC, Maven automatically 
-			resolves spring-boot-starter-web (along with embedded Tomcat) as a transitive dependency. 
+			<groupId>com.sit</groupId>
+			<artifactId>common-lib</artifactId>
+		</dependency>
+
+		<!-- 
+			Because gateway-server-webmvc is built directly on Spring MVC, Maven
+		automatically 
+			resolves spring-boot-starter-web (along with embedded Tomcat) as a transitive
+		dependency. 
 		-->
-        <!--<dependency>
+		<!--<dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
         </dependency>-->
-        
-        <!-- Spring Cloud Gateway for Servlet / Tomcat (Spring Boot 4.x) -->
-	    <dependency>
-	        <groupId>org.springframework.cloud</groupId>
-	        <artifactId>spring-cloud-starter-gateway-server-webmvc</artifactId>
-	    </dependency>
-        
-        <!-- Health & Route Inspection -->
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-actuator</artifactId>
-        </dependency>
-    </dependencies>
 
-    <build>
-        <plugins>
-            <plugin>
-                <groupId>org.springframework.boot</groupId>
-                <artifactId>spring-boot-maven-plugin</artifactId>
-            </plugin>
-        </plugins>
-    </build>
-    
+		<!-- Spring Cloud Gateway for Servlet / Tomcat (Spring Boot 4.x) -->
+		<dependency>
+			<groupId>org.springframework.cloud</groupId>
+			<artifactId>spring-cloud-starter-gateway-server-webmvc</artifactId>
+		</dependency>
+
+		<!-- Health & Route Inspection -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-actuator</artifactId>
+		</dependency>
+
+		<!-- Spring Security Starter -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-security</artifactId>
+		</dependency>
+		
+		<!-- JJWT (JSON Web Token) Library -->
+		<dependency>
+			<groupId>io.jsonwebtoken</groupId>
+			<artifactId>jjwt-api</artifactId>
+			<version>${jjwt.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>io.jsonwebtoken</groupId>
+			<artifactId>jjwt-impl</artifactId>
+			<version>${jjwt.version}</version>
+			<scope>runtime</scope>
+		</dependency>
+		<dependency>
+			<groupId>io.jsonwebtoken</groupId>
+			<artifactId>jjwt-jackson</artifactId>
+			<version>${jjwt.version}</version>
+			<scope>runtime</scope>
+		</dependency>
+
+	</dependencies>
+
+	<build>
+		<plugins>
+			<plugin>
+				<groupId>org.springframework.boot</groupId>
+				<artifactId>spring-boot-maven-plugin</artifactId>
+			</plugin>
+		</plugins>
+	</build>
+
 </project>

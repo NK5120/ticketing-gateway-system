@@ -30,9 +30,15 @@ spring:
               predicates:
                 - Path=/notifications/**
 
+jwt:
+  secret: "YourSuperSecretKeyForTicketingGatewaySystem2026MustBeAtLeast32Chars!"
+  expiration-ms: 900000 # 15 mins
+#  expiration-ms: 86400000 # 24 hours
+
 # Expose actuator endpoints to verify your active routes
 management:
   endpoints:
     web:
       exposure:
         include: health,info,gateway
+

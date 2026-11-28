@@ -11,15 +11,18 @@ public class ApiResponse <T> {
 	
 	public ApiResponse() { }
 
+	public ApiResponse(String status, String message) {
+		this.status = status;
+		this.message = message;
+	}
+
 	public ApiResponse(String status, String message, T data) {
-		super();
 		this.status = status;
 		this.message = message;
 		this.data = data;
 	}
 
 	public ApiResponse(String status, String message, List<T> dataList) {
-		super();
 		this.status = status;
 		this.message = message;
 		this.dataList = dataList;

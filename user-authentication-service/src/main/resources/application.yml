@@ -10,6 +10,28 @@ spring:
     username: postgres
     password: admin
     driver-class-name: org.postgresql.Driver
+    hikari:
+      pool-name: AppHikariPool
+      # Pool Sizing (See formula below)
+      maximum-pool-size: 10
+      minimum-idle: 10
+
+      # Timeouts (in milliseconds)
+      connection-timeout: 5000      # 5s: Fail fast instead of hanging HTTP threads
+      validation-timeout: 3000      # 3s: Must be less than connection-timeout
+      idle-timeout: 600000          # 10m: Only applies if minimum-idle < maximum-pool-size
+      max-lifetime: 1740000         # 29m: Must be 30-60s shorter than DB/Firewall timeout
+
+      # Health & Leak Detection
+      keepalive-time: 300000        # 5m: Prevents cloud firewalls/NATs from dropping idle sockets
+      leak-detection-threshold: 60000 # 60s: Logs stack trace if a connection isn't closed in time
+
+      # PostgreSQL JDBC Driver Optimizations
+      data-source-properties:
+        cachePrepStmts: true
+        prepStmtCacheSize: 250
+        prepStmtCacheSqlLimit: 2048
+        ApplicationName: UserAuthenticationService # Helps identify queries in pg_stat_activity
 
   sql:
     init:
@@ -25,3 +47,8 @@ spring:
 #    properties:
 #      hibernate:
 #        dialect: org.hibernate.dialect.PostgreSQLDialect
+
+jwt:
+  secret: "YourSuperSecretKeyForTicketingGatewaySystem2026MustBeAtLeast32Chars!"
+  expiration-ms: 900000 # 15 mins
+#  expiration-ms: 86400000 # 24 hours

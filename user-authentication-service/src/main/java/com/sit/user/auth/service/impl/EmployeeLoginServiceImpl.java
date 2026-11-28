@@ -5,6 +5,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import org.springframework.security.crypto.password.PasswordEncoder;
 //import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,7 +19,7 @@ import com.sit.user.auth.exception.BadRequestException;
 import com.sit.user.auth.exception.DuplicateResourceException;
 import com.sit.user.auth.exception.ResourceNotFoundException;
 import com.sit.user.auth.mapper.EmployeeLoginMapper;
-import com.sit.user.auth.repos.EmployeeLoginRepository;
+import com.sit.user.auth.repos.EmployeeLoginMgmtRepository;
 import com.sit.user.auth.repos.EmployeeRepository;
 import com.sit.user.auth.repos.RoleRepository;
 import com.sit.user.auth.service.EmployeeLoginService;
@@ -29,19 +30,19 @@ public class EmployeeLoginServiceImpl implements EmployeeLoginService {
 
 	private static final int MAX_FAILED_ATTEMPTS = 5;
 
-	private final EmployeeLoginRepository loginRepository;
+	private final EmployeeLoginMgmtRepository loginRepository;
 	private final EmployeeRepository employeeRepository;
 	private final RoleRepository roleRepository;
 	private final EmployeeLoginMapper loginMapper;
-//	private final PasswordEncoder passwordEncoder;
+	private final PasswordEncoder passwordEncoder;
 
-	public EmployeeLoginServiceImpl(EmployeeLoginRepository loginRepository, EmployeeRepository employeeRepository,
-			RoleRepository roleRepository, EmployeeLoginMapper loginMapper/* , PasswordEncoder passwordEncoder */) {
+	public EmployeeLoginServiceImpl(EmployeeLoginMgmtRepository loginRepository, EmployeeRepository employeeRepository,
+			RoleRepository roleRepository, EmployeeLoginMapper loginMapper, PasswordEncoder passwordEncoder ) {
 		this.loginRepository = loginRepository;
 		this.employeeRepository = employeeRepository;
 		this.roleRepository = roleRepository;
 		this.loginMapper = loginMapper;
-//		this.passwordEncoder = passwordEncoder;
+		this.passwordEncoder = passwordEncoder;
 	}
 
 	// --- Core CRUD Operations ---
@@ -74,8 +75,8 @@ public class EmployeeLoginServiceImpl implements EmployeeLoginService {
 		entity.setEmployeeEntity(employee);
 		entity.setUsername(loginVO.getUsername().trim());
 		entity.setEmail(loginVO.getEmail().trim().toLowerCase());
-//		entity.setPasswordHash(passwordEncoder.encode(loginVO.getPassword()));
-		entity.setPasswordHash(loginVO.getPassword());	// Remove it once security is implemented
+		entity.setPasswordHash(passwordEncoder.encode(loginVO.getPassword()));
+//		entity.setPasswordHash(loginVO.getPassword());	// Remove it once security is implemented
 		entity.setEnabled(loginVO.isEnabled());
 		entity.setAccountNonLocked(true);
 		entity.setAccountNonExpired(true);
@@ -151,16 +152,16 @@ public class EmployeeLoginServiceImpl implements EmployeeLoginService {
 
 		EmployeeLoginEntity login = findLoginOrThrow(loginId);
 
-//		if (!passwordEncoder.matches(currentPassword, login.getPasswordHash())) {
-//			throw new BadRequestException("Current password is incorrect.");
-//		}
-//
-//		if (passwordEncoder.matches(newPassword, login.getPasswordHash())) {
-//			throw new BadRequestException("New password must be different from the current password.");
-//		}
-//
-//		login.setPasswordHash(passwordEncoder.encode(newPassword));
-		login.setPasswordHash(newPassword);	// Remove it and uncomment above code once security is implemented
+		if (!passwordEncoder.matches(currentPassword, login.getPasswordHash())) {
+			throw new BadRequestException("Current password is incorrect.");
+		}
+
+		if (passwordEncoder.matches(newPassword, login.getPasswordHash())) {
+			throw new BadRequestException("New password must be different from the current password.");
+		}
+
+		login.setPasswordHash(passwordEncoder.encode(newPassword));
+//		login.setPasswordHash(newPassword);	// Remove it and uncomment above code once security is implemented
 		login.setPasswordChangedAt(Instant.now());
 		login.setMustChangePassword(false);
 		loginRepository.save(login);
@@ -174,8 +175,8 @@ public class EmployeeLoginServiceImpl implements EmployeeLoginService {
 		}
 
 		EmployeeLoginEntity login = findLoginOrThrow(loginId);
-//		login.setPasswordHash(passwordEncoder.encode(temporaryPassword));
-		login.setPasswordHash(temporaryPassword);	// Remove it and uncomment above line once security is implemented
+		login.setPasswordHash(passwordEncoder.encode(temporaryPassword));
+//		login.setPasswordHash(temporaryPassword);	// Remove it and uncomment above line once security is implemented
 		login.setPasswordChangedAt(Instant.now());
 		login.setMustChangePassword(true); // Forces user to update password on next login
 		login.setAccountNonLocked(true);
