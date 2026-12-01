@@ -1,0 +1,30 @@
+server:
+ port: 8585
+
+ 
+spring:
+ mail:
+  host: mailpit
+  port: 1025
+  properties:
+   mail:
+    smtp:
+     auth: false
+     starttls:
+      enable: false
+
+ibm:
+ mq:
+  queueManager: QM1
+  channel: DEV.APP.SVRCONN
+  connName: ibmmq(1414)
+  user: app
+  password: passw0rd
+
+app:
+ mq:
+  ticket-queue: DEV.QUEUE.1
+
+ notification:
+  from-email: no-reply@ticketflow.local
+  default-recipient: dev-team@ticketflow.local

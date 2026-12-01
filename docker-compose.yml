@@ -1,0 +1,240 @@
+services:
+  # ==========================================
+  # Infrastructure Containers
+  # ==========================================
+  redis:
+    image: redis:7-alpine
+    container_name: redis
+    restart: unless-stopped
+
+    ports:
+      - "6379:6379"
+
+    command: ["redis-server", "--appendonly", "yes"]
+
+    volumes:
+      - redis-data:/data
+
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+    networks:
+      - microservices-net
+
+  ibmmq:
+    image: icr.io/ibm-messaging/mq:latest
+    container_name: ibmmq
+    restart: unless-stopped
+    
+    environment:
+      - LICENSE=accept
+      - MQ_QMGR_NAME=QM1
+      - MQ_APP_PASSWORD=passw0rd
+      - MQ_ADMIN_PASSWORD=passw0rd
+    ports:
+      - "1414:1414"   # IBM MQ listener port
+      - "9443:9443"   # IBM MQ Web Console (https://localhost:9443/ibmmq/console)
+
+    volumes:
+      - ibmmq-data:/mnt/mqm
+
+    healthcheck:
+      test: ["CMD", "dspmq", "-n"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+
+    networks:
+      - microservices-net
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: mailpit
+    ports:
+      - "1025:1025"   # SMTP port
+      - "8025:8025"   # Web UI inbox (http://localhost:8025)
+    networks:
+      - microservices-net
+
+#  rabbitmq:
+#    image: rabbitmq:3-management-alpine
+#    container_name: rabbitmq
+#    restart: unless-stopped
+#
+#    ports:
+#      - "5672:5672"     # AMQP protocol for Spring Boot
+#      - "15672:15672"   # RabbitMQ Management UI (http://localhost:15672)
+#
+#    environment:
+#      RABBITMQ_DEFAULT_USER: guest
+#      RABBITMQ_DEFAULT_PASS: guest
+#
+#    volumes:
+#      - rabbitmq-data:/var/lib/rabbitmq
+#
+#    healthcheck:
+#      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+#      interval: 10s
+#      timeout: 5s
+#      retries: 5
+#
+#    networks:
+#      - microservices-net
+
+  # ==========================================
+  # Spring Boot Microservices
+  # ==========================================
+  
+  # Api-Gateway servcie
+  api-gateway:
+    image: api-gateway:${TAG:-1.0.0}
+    build:
+      context: .
+      dockerfile: ./api-gateway/Dockerfile
+      args:
+        SERVICE_DIR: api-gateway
+
+    container_name: api-gateway
+    restart: unless-stopped
+
+    ports:
+      - "8282:8282"
+
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - SPRING_DATA_REDIS_HOST=redis
+      - SPRING_DATA_REDIS_PORT=6379
+      # Service URLs using Docker container names (update property names if yours differ)
+      - USER_AUTH_SERVICE_URL=http://user-authentication-service:8383
+      - TICKET_SERVICE_URL=http://ticket-management-servcie:8484
+      - NOTIFICATION_SERVICE_URL=http://notification-service:8585
+    
+    depends_on:
+      redis:
+        condition: service_healthy
+
+      user-authentication-service:
+        condition: service_started
+
+      ticket-management-servcie:
+        condition: service_started
+
+      notification-service:
+        condition: service_started
+
+    networks:
+      - microservices-net
+
+  # user-authentication-service
+  user-authentication-service:
+    image: authentication-service:${TAG:-1.0.0}
+    build:
+      context: .
+      dockerfile: ./user-authentication-service/Dockerfile
+      args:
+        SERVICE_DIR: user-authentication-service
+
+    container_name: user-authentication-service
+    restart: unless-stopped
+
+    ports:
+      - "8383:8383"
+
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      # Connects to PostgreSQL running on your Windows host machine
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://host.docker.internal:5432/user_db
+      - SPRING_DATASOURCE_USERNAME=postgres
+      - SPRING_DATASOURCE_PASSWORD=admin
+      - SPRING_DATA_REDIS_HOST=redis
+      - SPRING_DATA_REDIS_PORT=6379
+
+    depends_on:
+      redis:
+        condition: service_healthy
+
+    networks:
+      - microservices-net
+
+  # ticket-management-servcie
+  ticket-management-servcie:
+    image: ticket-management-service:${TAG:-1.0.0}
+    build:
+      context: .
+      dockerfile: ./ticket-management-service/Dockerfile
+      args:
+        SERVICE_DIR: ticket-management-service
+
+    container_name: ticket-management-service
+    restart: unless-stopped
+
+    ports:
+      - "8484:8484"
+
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://host.docker.internal:5432/ticket_mgmt_db
+      - SPRING_DATASOURCE_USERNAME=postgres
+      - SPRING_DATASOURCE_PASSWORD=admin
+      - SPRING_RABBITMQ_HOST=rabbitmq
+      - SPRING_RABBITMQ_PORT=5672
+      - SPRING_RABBITMQ_USERNAME=guest
+      - SPRING_RABBITMQ_PASSWORD=guest
+
+    depends_on:
+      ibmmq:
+        condition: service_healthy
+
+    networks:
+      - microservices-net
+
+  # notification-service
+  notification-service:
+    image: notification-service:${TAG:-1.0.0}
+    build:
+      context: .
+      dockerfile: ./notification-service/Dockerfile
+      args:
+        SERVICE_DIR: notification-service
+
+    container_name: notification-service
+    restart: unless-stopped
+
+    ports:
+      - "8585:8585"
+
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+#      - SPRING_DATASOURCE_URL=jdbc:postgresql://host.docker.internal:5432/YOUR_NOTIFICATION_DB_NAME
+#      - SPRING_DATASOURCE_USERNAME=postgres
+#      - SPRING_DATASOURCE_PASSWORD=YOUR_DB_PASSWORD
+
+    depends_on:
+      ibmmq:
+        condition: service_healthy
+
+      mailpit:
+        condition: service_started
+
+    networks:
+      - microservices-net
+
+volumes:
+  redis-data:
+  ibmmq-data:
+
+networks:
+  microservices-net:
+    driver: bridge

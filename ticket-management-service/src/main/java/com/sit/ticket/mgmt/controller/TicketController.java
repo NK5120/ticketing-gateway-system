@@ -1,6 +1,7 @@
 package com.sit.ticket.mgmt.controller;
 
 import java.net.URI;
+import java.time.Instant;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
@@ -23,6 +24,8 @@ import com.sit.common.lib.enums.TicketPriorityEnum;
 import com.sit.common.lib.enums.TicketStatusEnum;
 import com.sit.common.models.ApiResponse;
 import com.sit.common.models.TicketVO;
+import com.sit.common.mq.models.TicketEvent;
+import com.sit.ticket.mgmt.mq.TicketEventProducer;
 import com.sit.ticket.mgmt.service.TicketService;
 
 import jakarta.validation.Valid;
@@ -32,9 +35,11 @@ import jakarta.validation.Valid;
 public class TicketController {
 
 	private final TicketService ticketService;
+	private final TicketEventProducer ticketEventProducer;
 
-	public TicketController(TicketService ticketService) {
+	public TicketController(TicketService ticketService, TicketEventProducer ticketEventProducer) {
 		this.ticketService = ticketService;
+		this.ticketEventProducer = ticketEventProducer;
 	}
 
 	// *************************************************************************************************
@@ -55,6 +60,9 @@ public class TicketController {
 		TicketVO created = ticketService.createTicket(ticketVO);
 		URI location = ServletUriComponentsBuilder.fromCurrentRequest().path("/{id}").buildAndExpand(created.getId())
 				.toUri();
+		
+		ticketEventProducer.publishTicketEvent(new TicketEvent(created.getId(), created.getTitle(), created.getStatus().toString(), 
+				created.getAssignee(), TicketStatusEnum.OPEN.toString(), Instant.now()));
 
 		return ResponseEntity.created(location).body(new ApiResponse<TicketVO>(HttpStatus.CREATED.toString(), "Ticket created successfully.", created));
 	}
@@ -132,6 +140,9 @@ public class TicketController {
 		
 		TicketVO assignedTicket = ticketService.assignTicket(ticketId, assigneeId);
 		
+		ticketEventProducer.publishTicketEvent(new TicketEvent(assignedTicket.getId(), assignedTicket.getTitle(), assignedTicket.getStatus().toString(), 
+				assignedTicket.getAssignee(), TicketStatusEnum.ASSIGNED.toString(), Instant.now()));
+		
 		return ResponseEntity.ok(new ApiResponse<TicketVO>("SUCCESS", "Ticket assigned successfully.", assignedTicket));
 	}
 
@@ -149,6 +160,9 @@ public class TicketController {
 		
 		TicketVO ticketVO = ticketService.updateTicketStatus(ticketId, status, remarks);
 		
+		ticketEventProducer.publishTicketEvent(new TicketEvent(ticketVO.getId(), ticketVO.getTitle(), ticketVO.getStatus().toString(), 
+				ticketVO.getAssignee(), status.getDisplayName(), Instant.now()));
+		
 		return ResponseEntity.ok(new ApiResponse<TicketVO>("SUCCESS", "Ticket status updated successfully.", ticketVO));
 	}
 
@@ -165,6 +179,9 @@ public class TicketController {
 		
 		TicketVO ticketVO = ticketService.updateTicketPriority(ticketId, priority);
 		
+		ticketEventProducer.publishTicketEvent(new TicketEvent(ticketVO.getId(), ticketVO.getTitle(), ticketVO.getStatus().toString(), 
+				ticketVO.getAssignee(), "Priority updated to: "+ ticketVO.getPriority().getDisplayName(), Instant.now()));
+		
 		return ResponseEntity.ok(new ApiResponse<TicketVO>("SUCCESS", "Ticket priority updated successfully.", ticketVO));
 	}
 
@@ -180,6 +197,9 @@ public class TicketController {
 		}
 		
 		TicketVO reopenedTicket = ticketService.reopenTicket(ticketId, reason);
+		
+		ticketEventProducer.publishTicketEvent(new TicketEvent(reopenedTicket.getId(), reopenedTicket.getTitle(), reopenedTicket.getStatus().toString(), 
+				reopenedTicket.getAssignee(), reason, Instant.now()));
 		
 		return ResponseEntity.ok(new ApiResponse<TicketVO>("SUCCESS", "Ticket reopened successfully.", reopenedTicket));
 	}

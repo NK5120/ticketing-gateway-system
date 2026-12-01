@@ -31,9 +31,9 @@ spring:
                 - Path=/notifications/**
 
 jwt:
-  secret: "YourSuperSecretKeyForTicketingGatewaySystem2026MustBeAtLeast32Chars!"
+  secret: "ygTtkb+3I+p/OCk1dDl1gKkJLRt6bkLzHv0k+P3Vocw="
   expiration-ms: 900000 # 15 mins
-#  expiration-ms: 86400000 # 24 hours
+  refresh-expiration-ms: 86400000 # 24 hours
 
 # Expose actuator endpoints to verify your active routes
 management:

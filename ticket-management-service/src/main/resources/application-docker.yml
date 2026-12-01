@@ -1,0 +1,18 @@
+server:
+ port: 8484
+
+spring:
+ datasource:
+   url: jdbc:postgresql://host.docker.internal:5432/user_db
+
+ibm:
+ mq:
+  queueManager: QM1
+  channel: DEV.APP.SVRCONN
+  connName: ibmmq(1414)
+  user: app
+  password: passw0rd
+
+app:
+ mq:
+  ticket-queue: DEV.QUEUE.1

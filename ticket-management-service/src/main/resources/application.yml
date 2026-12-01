@@ -45,6 +45,17 @@ spring:
       # Automatically creates or modifies tables based on your Java entities
       ddl-auto: update
 
+ibm:
+  mq:
+    queueManager: QM1
+    channel: DEV.APP.SVRCONN
+    connName: localhost(1414)
+    user: app
+    password: passw0rd
+
+app:
+  mq:
+    ticket-queue: DEV.QUEUE.1
 
 # Pool Sizing Formula:
 # Total Connections = (Number of App Instances x maximum-pool-size) + Admin/Monitoring Buffer (10–20)

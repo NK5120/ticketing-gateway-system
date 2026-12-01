@@ -1,4 +1,4 @@
-package com.sit.notification.controller;
+package com.sit.notif.controller;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;

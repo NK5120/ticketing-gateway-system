@@ -1,0 +1,31 @@
+spring:
+ cloud:
+  gateway:
+   server:
+    webmvc:
+     routes:
+      # 1. user-authentication-service (Port 8383)
+      # Covers EmployeeController, RoleController, EmployeeLoginMgmtController, and future UserAuthController
+      - id: user-authentication-service
+        uri: http://user-authentication-service:8383
+        predicates:
+         - Path=/employees/**, /user/roles/**, /employee/logins/**, /user-auth/**
+
+      # 2. ticket-management-service (Port 8082)
+      # Covers TicketController and TicketHistoryController
+      - id: ticket-management-service
+        uri: http://ticket-management-service:8484
+        predicates:
+         - Path=/ticket/mgmt/**, /ticket-history/**
+
+      # 3. notification-service (Port 8084)
+      # Covers NotificationController
+      - id: notification-service
+        uri: http://notification-service:8585
+        predicates:
+         - Path=/notifications/**
+
+ data:
+  redis:
+   host: redis
+   port: 6379

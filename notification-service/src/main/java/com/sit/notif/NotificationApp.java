@@ -1,4 +1,4 @@
-package com.sit.notification;
+package com.sit.notif;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;

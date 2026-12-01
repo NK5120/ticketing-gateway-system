@@ -1,0 +1,11 @@
+server:
+  port: 8383
+
+spring:
+  datasource:
+    url: jdbc:postgresql://host.docker.internal:5432/user_db
+
+  data:
+    redis:
+      host: redis
+      port: 6379

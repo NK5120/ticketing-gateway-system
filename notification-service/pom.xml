@@ -29,6 +29,25 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
         </dependency>
+		
+		<!-- For Spring Boot 4.1.x, add the official com.ibm.mq:mq-jms-spring-boot-starter dependency (latest 4.1.x release is 4.1.2). 
+		IBM aligns the starter's major and minor version numbers directly with the corresponding Spring Boot release. -->
+		<dependency>
+		    <groupId>com.ibm.mq</groupId>
+		    <artifactId>mq-jms-spring-boot-starter</artifactId>
+		    <version>4.1.2</version>
+		</dependency>
+		
+		<dependency>
+		    <groupId>com.fasterxml.jackson.core</groupId>
+		    <artifactId>jackson-databind</artifactId>
+		</dependency>
+		
+		<!-- Spring mail dependency -->
+		<dependency>
+		    <groupId>org.springframework.boot</groupId>
+		    <artifactId>spring-boot-starter-mail</artifactId>
+		</dependency>
         
     </dependencies>
 

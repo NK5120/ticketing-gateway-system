@@ -4,3 +4,29 @@ server:
 spring:
   application: 
     name: NotificationService
+
+  mail:
+    host: localhost
+    port: 1025
+    properties:
+      mail:
+        smtp:
+          auth: false
+          starttls:
+            enable: false
+
+ibm:
+  mq:
+    queueManager: QM1
+    channel: DEV.APP.SVRCONN
+    connName: localhost(1414)
+    user: app
+    password: passw0rd
+
+app:
+  mq:
+    ticket-queue: DEV.QUEUE.1
+
+  notification:
+    from-email: no-reply@ticketflow.local
+    default-recipient: dev-team@ticketflow.local

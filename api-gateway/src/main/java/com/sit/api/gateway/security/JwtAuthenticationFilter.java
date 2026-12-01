@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -32,11 +33,15 @@ import jakarta.servlet.http.HttpServletResponse;
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 	
+	private static final String BLACKLIST_PREFIX = "blacklist:";
+	
 	private final GatewayJwtUtil jwtUtil;
+    private final StringRedisTemplate redisTemplate;
 
-	public JwtAuthenticationFilter(GatewayJwtUtil jwtUtil) {
-		this.jwtUtil = jwtUtil;
-	}
+	public JwtAuthenticationFilter(GatewayJwtUtil jwtUtil, StringRedisTemplate redisTemplate) {
+        this.jwtUtil = jwtUtil;
+        this.redisTemplate = redisTemplate;
+    }
 	
 	@Override
 	protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
@@ -54,6 +59,17 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 		try {
 			
 			Claims claims = jwtUtil.validateAndExtractClaims(token);
+			
+			// Check if this token's JTI has been blacklisted in Redis upon logout
+            String jwt_id = claims.getId();
+            if (jwt_id != null && Boolean.TRUE.equals(redisTemplate.hasKey(BLACKLIST_PREFIX + jwt_id))) {
+                SecurityContextHolder.clearContext();
+                response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                response.setContentType("application/json");
+                response.getWriter().write("{\"error\":\"Unauthorized\",\"message\":\"Token has been logged out\"}");
+                return;
+            }
+			
 			String username = claims.getSubject();
 			List<String> roles = jwtUtil.extractRoles(claims);
 			List<SimpleGrantedAuthority> authorities = roles.stream().map(SimpleGrantedAuthority::new).toList();

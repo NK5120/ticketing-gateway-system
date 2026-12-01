@@ -21,7 +21,8 @@ public class AuthSecurityConfig {
 		http.csrf(AbstractHttpConfigurer::disable)
 				.sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 				.authorizeHttpRequests(auth -> auth
-						.requestMatchers("/user-auth/login", "/actuator/**").permitAll()
+						.requestMatchers("/user-auth/login", "/user-auth/refresh", "/user-auth/logout", "/actuator/**").permitAll()
+						.requestMatchers("/user-auth/logout").authenticated()
 						// Gateway "api-gateway" already enforces JWT & RBAC; ensure user-auth-service port 8383 is not publicly exposed
 						.anyRequest().permitAll());
 		return http.build();

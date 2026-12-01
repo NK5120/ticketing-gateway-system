@@ -33,11 +33,12 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
         </dependency>
-        
-        <!--<dependency>
+		
+		<!-- Spring data redis starter -->
+		<dependency>
 		    <groupId>org.springframework.boot</groupId>
-		    <artifactId>spring-boot-starter-security</artifactId>
-		</dependency>-->
+		    <artifactId>spring-boot-starter-data-redis</artifactId>
+		</dependency>
         
         <!-- Spring Data JPA for database operations -->
 		<dependency>

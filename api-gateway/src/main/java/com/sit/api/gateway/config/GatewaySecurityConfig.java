@@ -35,6 +35,8 @@ public class GatewaySecurityConfig {
 				.authorizeHttpRequests(auth -> auth
 						// 1. Public Endpoints
 						.requestMatchers(HttpMethod.POST, "/user-auth/login").permitAll()
+						.requestMatchers(HttpMethod.POST, "/user-auth/refresh").permitAll()
+						.requestMatchers("/user-auth/logout").authenticated()
 						.requestMatchers("/actuator/**").permitAll()
 						// 2. Admin-Only Endpoints
 //						.requestMatchers("/employee/logins/**").hasRole("ADMIN")
